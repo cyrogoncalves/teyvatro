@@ -1,0 +1,16 @@
+{
+  "id": "teyvatro",
+  "name": "Teyvatro",
+  "display_name": "Teyvatro",
+  "author": ["cyrogoncalves"],
+  "description": "Balatro mod with Genshin Impact mechanics and characters!",
+  "prefix": "teyvatro",
+  "main_file": "main.lua",
+  "priority": 0,
+  "badge_colour": "58BCA5",
+  "badge_text_colour": "FFFFFF",
+  "version": "1.0.0",
+  "dependencies": [
+    "Steamodded (>=1.*)"
+  ]
+}
