@@ -9,8 +9,5 @@
   "priority": 0,
   "badge_colour": "58BCA5",
   "badge_text_colour": "FFFFFF",
-  "version": "1.0.0",
-  "dependencies": [
-    "Steamodded (>=1.*)"
-  ]
+  "version": "1.0.0"
 }
