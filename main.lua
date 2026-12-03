@@ -1,33 +1,11 @@
 SMODS.Atlas({ key = "teyvatro", path = "teyvatro.png", px = 71, py = 95 })
 
-local teyvatro_initialized_game = nil
-
-local function reset_teyvatro_counters()
-    if not G.GAME then return end
-
-    G.GAME.teyvatro_pyro_stacks = 0
-    G.GAME.teyvatro_hydro_stacks = 0
-    G.GAME.teyvatro_cryo_stacks = 0
-end
-
-local function ensure_teyvatro_counters()
-    if not G.GAME then return false end
-
-    if teyvatro_initialized_game ~= G.GAME then
-        reset_teyvatro_counters()
-        teyvatro_initialized_game = G.GAME
-    end
-    return true
-end
-
 SMODS.Enhancement({
     key = "pyro",
     atlas = "teyvatro",
     pos = { x = 0, y = 0 },
     calculate = function(self, card, context)
         if context.cardarea == G.play and context.main_scoring then
-            if not ensure_teyvatro_counters() then return end
-
             if G.GAME.teyvatro_hydro_stacks > 0 then
                 G.GAME.teyvatro_hydro_stacks = G.GAME.teyvatro_hydro_stacks - 1
                 return { xmult = 1.5 }
@@ -47,8 +25,6 @@ SMODS.Enhancement({
     pos = { x = 1, y = 0 },
     calculate = function(self, card, context)
         if context.cardarea == G.play and context.main_scoring then
-            if not ensure_teyvatro_counters() then return end
-
             if G.GAME.teyvatro_pyro_stacks > 0 then
                 G.GAME.teyvatro_pyro_stacks = 0
                 return { xmult = 2 }
@@ -65,8 +41,6 @@ SMODS.Enhancement({
     pos = { x = 5, y = 0 },
     calculate = function(self, card, context)
         if context.cardarea == G.play and context.main_scoring then
-            if not ensure_teyvatro_counters() then return end
-
             if G.GAME.teyvatro_pyro_stacks > 0 then
                 G.GAME.teyvatro_pyro_stacks = G.GAME.teyvatro_pyro_stacks - 1
                 return { xmult = 1.5 }
@@ -77,15 +51,19 @@ SMODS.Enhancement({
     end
 })
 
+local function reset_teyvatro_counters()
+    G.GAME.teyvatro_pyro_stacks = 0
+    G.GAME.teyvatro_hydro_stacks = 0
+    G.GAME.teyvatro_cryo_stacks = 0
+end
+
 SMODS.current_mod.reset_game_globals = function(run_start)
     reset_teyvatro_counters()
-    teyvatro_initialized_game = nil
 end
 
 SMODS.current_mod.calculate = function(self, context)
     if context.round_eval and G.GAME then
         reset_teyvatro_counters()
-        teyvatro_initialized_game = nil
     end
 end
 
