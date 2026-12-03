@@ -13,17 +13,26 @@ return {
             m_teyvatro_pyro = {
                 name = "Pyro Card",
                 text = {
-                    "Without Hydro armed, arms Pyro",
-                    "With Hydro armed, gives {X:mult,C:white}X1.5{}",
-                    "and consumes one Hydro stack"
+                    "Hydro takes priority; consumes 1 stack",
+                    "for {X:mult,C:white}X1.5{}; else Cryo",
+                    "consumes all for {X:mult,C:white}X2{}",
+                    "Otherwise, arms 2 Pyro stacks"
                 }
             },
             m_teyvatro_hydro = {
                 name = "Hydro Card",
                 text = {
-                    "Arms up to 2 Hydro stacks",
-                    "When scored with Pyro armed,",
-                    "gives {X:mult,C:white}X2{} Mult and consumes it"
+                    "Arms 2 Hydro stacks",
+                    "When Pyro has stacks, consumes all",
+                    "Pyro stacks for {X:mult,C:white}X2{} Mult"
+                }
+            },
+            m_teyvatro_cryo = {
+                name = "Cryo Card",
+                text = {
+                    "Arms 2 Cryo stacks",
+                    "When Pyro has stacks, consumes 1",
+                    "Pyro stack for {X:mult,C:white}X1.5{} Mult"
                 }
             }
         }
