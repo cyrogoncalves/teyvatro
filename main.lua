@@ -1,11 +1,15 @@
 SMODS.Atlas({ key = "teyvatro", path = "teyvatro.png", px = 71, py = 95 })
 SMODS.Atlas({ key = "teyvatro_elements", path = "teyvatro_elements.png", px = 32, py = 32 })
 
-local function teyvatro_create_active_stack_indicator(p, h, c)
+function teyvatro_refresh_ui(elements)
+    if not G or not G.play then return end
+
+    if G.teyvatro_active_stack_indicator
+        then G.teyvatro_active_stack_indicator:remove() end
     local items = {
-        { counter = p, position = { x = 0, y = 0 } },
-        { counter = h, position = { x = 1, y = 0 } },
-        { counter = c, position = { x = 5, y = 0 } }
+        { counter = elements.p, position = { x = 0, y = 0 } },
+        { counter = elements.h, position = { x = 1, y = 0 } },
+        { counter = elements.c, position = { x = 5, y = 0 } }
     }
     local nodes = {}
     for _, item in ipairs(items) do
@@ -14,39 +18,33 @@ local function teyvatro_create_active_stack_indicator(p, h, c)
             nodes[#nodes + 1] = {
                 n = G.UIT.C,
                 config = { align = "cm", padding = 0.05 },
-                nodes = {
-                    { n = G.UIT.O, config = { object = icon, scale = 0.64 * item.counter } }
-                }
+                nodes = { { n = G.UIT.O, config = { object = icon } } }
             }
         end
     end
-    return nodes
-end
-
-function teyvatro_refresh_active_stack_indicator(p, h, c)
-    if not G or not G.play then return end
-
-    if G.teyvatro_active_stack_indicator
-        then G.teyvatro_active_stack_indicator:remove() end
     G.teyvatro_active_stack_indicator = UIBox({
         definition = {
             n = G.UIT.ROOT,
             config = { align = "cm", minw = 1, minh = 0.5, r = 0.08, padding = 0.08, colour = G.C.CLEAR },
             nodes = {
-                { n = G.UIT.R, config = { align = "cm", padding = 0.04 }, nodes = teyvatro_create_active_stack_indicator(p, h, c) }
+                { n = G.UIT.R, config = { align = "cm", padding = 0.04 }, nodes = nodes }
             }
         },
         config = { align = "cm", offset = { x = 0, y = -G.CARD_H * 1.25 }, major = G.play, bond = "Weak" }
     })
-    --G.teyvatro_active_stack_indicator:recalculate()
-    G.teyvatro_active_stack_indicator:juice_up(0.3, 0)
+    G.teyvatro_active_stack_indicator:juice_up(0.3, 0.3)
 end
 
-local function teyvatro_queue_active_stack_indicator_refresh(p, h, c)
+local function teyvatro_refresh(updates)
     if not G or not G.E_MANAGER then return end
-
-    G.E_MANAGER:add_event(Event({ trigger = "after", delay = 0, func = function()
-        teyvatro_refresh_active_stack_indicator(p, h, c)
+    for k, v in pairs(updates) do G.GAME.active_elements[k] = v end
+    local bux = {
+        p = G.GAME.active_elements.p,
+        h = G.GAME.active_elements.h,
+        c = G.GAME.active_elements.c
+    }
+    G.E_MANAGER:add_event(Event({ func = function()
+        teyvatro_refresh_ui(bux)
         return true
     end }))
 end
@@ -57,17 +55,14 @@ SMODS.Enhancement({
     pos = { x = 0, y = 0 },
     calculate = function(self, card, context)
         if context.cardarea == G.play and context.main_scoring then
-            if G.GAME.teyvatro_hydro_stacks > 0 then
-                G.GAME.teyvatro_hydro_stacks = G.GAME.teyvatro_hydro_stacks - 1
-                teyvatro_queue_active_stack_indicator_refresh(0, G.GAME.teyvatro_hydro_stacks, 0)
+            if G.GAME.active_elements.h > 0 then
+                teyvatro_refresh({ h = G.GAME.active_elements.h - 1 })
                 return { xmult = 1.5, message = "vaporize", card = context.other_card }
-            elseif G.GAME.teyvatro_cryo_stacks > 0 then
-                G.GAME.teyvatro_cryo_stacks = 0
-                teyvatro_queue_active_stack_indicator_refresh(0, 0, 0)
+            elseif G.GAME.active_elements.c > 0 then
+                teyvatro_refresh({ c = 0 })
                 return { xmult = 2 }
             else
-                G.GAME.teyvatro_pyro_stacks = 2
-                teyvatro_queue_active_stack_indicator_refresh(2, 0, 0)
+                teyvatro_refresh({ p = 2 })
             end
         end
     end
@@ -79,13 +74,11 @@ SMODS.Enhancement({
     pos = { x = 1, y = 0 },
     calculate = function(self, card, context)
         if context.cardarea == G.play and context.main_scoring then
-            if G.GAME.teyvatro_pyro_stacks > 0 then
-                G.GAME.teyvatro_pyro_stacks = 0
-                teyvatro_queue_active_stack_indicator_refresh(0, 0, 0)
+            if G.GAME.active_elements.p > 0 then
+                teyvatro_refresh({ p = 0 })
                 return { xmult = 2, message = "VAPORIZE", card = context.other_card }
             else
-                G.GAME.teyvatro_hydro_stacks = 2
-                teyvatro_queue_active_stack_indicator_refresh(0, 2, 0)
+                teyvatro_refresh({ h = 2 })
             end
         end
     end
@@ -97,33 +90,28 @@ SMODS.Enhancement({
     pos = { x = 5, y = 0 },
     calculate = function(self, card, context)
         if context.cardarea == G.play and context.main_scoring then
-            if G.GAME.teyvatro_pyro_stacks > 0 then
-                G.GAME.teyvatro_pyro_stacks = G.GAME.teyvatro_pyro_stacks - 1
-                teyvatro_queue_active_stack_indicator_refresh(G.GAME.teyvatro_pyro_stacks, 0, 0)
+            if G.GAME.active_elements.p > 0 then
+                teyvatro_refresh({ p = G.GAME.active_elements.p - 1 })
                 return { xmult = 1.5 }
             else
-                G.GAME.teyvatro_cryo_stacks = 2
-                teyvatro_queue_active_stack_indicator_refresh(0, 0, 2)
+                teyvatro_refresh({ c = 2 })
             end
         end
     end
 })
 
-local function reset_teyvatro_counters()
-    --G.GAME.active_elements = { p=0, h=0, c=0 }
-    G.GAME.teyvatro_pyro_stacks = 0
-    G.GAME.teyvatro_hydro_stacks = 0
-    G.GAME.teyvatro_cryo_stacks = 0
-    teyvatro_refresh_active_stack_indicator(0, 0, 0)
+local function tvtr_reset()
+    G.GAME.active_elements = { p=0, h=0, c=0 }
+    teyvatro_refresh_ui(G.GAME.active_elements)
 end
 
 SMODS.current_mod.reset_game_globals = function(run_start)
-    reset_teyvatro_counters()
+    tvtr_reset()
 end
 
 SMODS.current_mod.calculate = function(self, context)
     if context.round_eval and G.GAME then
-        reset_teyvatro_counters()
+        tvtr_reset()
     end
 end
 
