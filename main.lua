@@ -57,6 +57,25 @@ local function teyvatro_refresh(updates, reaction)
     end }))
 end
 
+local orig_draw_from_play_to_discard = G.FUNCS.draw_from_play_to_discard
+G.FUNCS.draw_from_play_to_discard = function(e)
+    if not G.GAME.teyvatro_freeze then return orig_draw_from_play_to_discard(e) end
+
+    local play_count = #G.play.cards
+    local it = 1
+    for k, v in ipairs(G.play.cards) do
+        if (not v.shattered) and (not v.destroyed) then
+            if k > G.GAME.teyvatro_freeze then
+                draw_card(G.play,G.discard, it*100/play_count,'down', false, v)
+            else
+                draw_card(G.play, G.hand, it*100/play_count, 'up', true, v)
+            end
+            it = it + 1
+        end
+    end
+    G.GAME.teyvatro_freeze = 0
+end
+
 SMODS.Enhancement({
     key = "pyro",
     atlas = "teyvatro",
@@ -85,6 +104,9 @@ SMODS.Enhancement({
             if G.GAME.active_elements.p > 0 then
                 teyvatro_refresh({ p = 0 }, {text="Vaporize", colour=G.C.BLUE})
                 return { xmult = 2, card = context.other_card }
+            elseif G.GAME.active_elements.c > 0 then
+                G.GAME.teyvatro_freeze = G.GAME.teyvatro_freeze + 1
+                teyvatro_refresh({ h = 0, c = 0 }, {text="Freeze", colour=G.C.BLUE})
             else
                 teyvatro_refresh({ h = 2 }, {})
             end
@@ -101,6 +123,9 @@ SMODS.Enhancement({
             if G.GAME.active_elements.p > 0 then
                 teyvatro_refresh({ p = G.GAME.active_elements.p - 1 }, {text="Melt", colour=G.C.UI.TEXT_LIGHT})
                 return { xmult = 1.5 }
+            elseif G.GAME.active_elements.h > 0 then
+                G.GAME.teyvatro_freeze = G.GAME.teyvatro_freeze + 1
+                teyvatro_refresh({ c = 0, h = 0 }, {text="Freeze", colour=G.C.UI.TEXT_LIGHT})
             else
                 teyvatro_refresh({ c = 2 }, {})
             end
@@ -109,6 +134,7 @@ SMODS.Enhancement({
 })
 
 local function teyvatro_reset()
+    G.GAME.teyvatro_freeze = 0
     G.GAME.active_elements = { p=0, h=0, c=0 }
     G.GAME.teyvatro_active_stack_indicator = nil
     teyvatro_refresh_ui(G.GAME.active_elements, {})
