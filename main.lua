@@ -10,6 +10,7 @@ function teyvatro_refresh_ui(elements, reaction)
     local items = {
         { counter = elements.p, position = { x = 0, y = 0 } },
         { counter = elements.h, position = { x = 1, y = 0 } },
+        { counter = elements.e, position = { x = 3, y = 0 } },
         { counter = elements.c, position = { x = 5, y = 0 } }
     }
     local nodes = {}
@@ -49,12 +50,24 @@ local function teyvatro_refresh(updates, reaction)
     local bux = {
         p = G.GAME.active_elements.p,
         h = G.GAME.active_elements.h,
+        e = G.GAME.active_elements.e,
         c = G.GAME.active_elements.c
     }
     G.E_MANAGER:add_event(Event({ func = function()
         teyvatro_refresh_ui(bux, reaction)
         return true
     end }))
+end
+
+local function teyvatro_trigger_overload(card, reaction_colour)
+    teyvatro_refresh({ p = 0, e = 0 }, { text = "Overload", colour = reaction_colour })
+    if SMODS.pseudorandom_probability(card, "teyvatro_overload", 1, 2) then
+        G.E_MANAGER:add_event(Event({ func = function()
+            card:set_ability(G.P_CENTERS.c_base)
+            return true
+        end }))
+    end
+    return { xmult = 3, card = card }
 end
 
 local orig_draw_from_play_to_discard = G.FUNCS.draw_from_play_to_discard
@@ -80,7 +93,7 @@ SMODS.Enhancement({
     key = "pyro",
     atlas = "teyvatro",
     pos = { x = 0, y = 0 },
-    calculate = function(_self, _card, context)
+    calculate = function(_self, card, context)
         if context.cardarea == G.play and context.main_scoring then
             if G.GAME.active_elements.h > 0 then
                 teyvatro_refresh({ h = G.GAME.active_elements.h - 1 }, {text="Vaporize", colour=G.C.RED})
@@ -88,6 +101,8 @@ SMODS.Enhancement({
             elseif G.GAME.active_elements.c > 0 then
                 teyvatro_refresh({ c = 0 }, {text="Melt", colour=G.C.RED})
                 return { xmult = 2 }
+            elseif G.GAME.active_elements.e > 0 then
+                return teyvatro_trigger_overload(card, G.C.RED)
             else
                 teyvatro_refresh({ p = 2 }, {})
             end
@@ -115,6 +130,21 @@ SMODS.Enhancement({
 })
 
 SMODS.Enhancement({
+    key = "electro",
+    atlas = "teyvatro",
+    pos = { x = 3, y = 0 },
+    calculate = function(_self, card, context)
+        if context.cardarea == G.play and context.main_scoring then
+            if G.GAME.active_elements.p > 0 then
+                return teyvatro_trigger_overload(card, G.C.SECONDARY_SET.Tarot)
+            else
+                teyvatro_refresh({ e = 2 }, {})
+            end
+        end
+    end
+})
+
+SMODS.Enhancement({
     key = "cryo",
     atlas = "teyvatro",
     pos = { x = 5, y = 0 },
@@ -135,7 +165,7 @@ SMODS.Enhancement({
 
 local function teyvatro_reset()
     G.GAME.teyvatro_freeze = 0
-    G.GAME.active_elements = { p=0, h=0, c=0 }
+    G.GAME.active_elements = { p=0, h=0, e=0, c=0 }
     --G.GAME.teyvatro_active_stack_indicator = nil
     teyvatro_refresh_ui(G.GAME.active_elements, {})
 end
@@ -168,7 +198,7 @@ SMODS.Back({
             for i, card in ipairs(starting_cards) do
                 card:set_ability(i <= pyro_count
                     and G.P_CENTERS.m_teyvatro_pyro
-                    or G.P_CENTERS.m_teyvatro_hydro)
+                    or G.P_CENTERS.m_teyvatro_electro)
             end
 
             return true

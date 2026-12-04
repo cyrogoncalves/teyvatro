@@ -14,8 +14,10 @@ return {
                 name = "Pyro Card",
                 text = {
                     "Hydro takes priority; consumes 1 stack",
-                    "for {X:mult,C:white}X1.5{}; else Cryo",
-                    "consumes all for {X:mult,C:white}X2{}",
+                    "for {X:mult,C:white}X1.5{}; else Cryo consumes all",
+                    "for {X:mult,C:white}X2{}; else Electro Overload",
+                    "consumes all Pyro/Electro for {X:mult,C:white}X3{}",
+                    "1 in 2 to remove this enhancement",
                     "Otherwise, arms 2 Pyro stacks"
                 }
             },
@@ -25,6 +27,15 @@ return {
                     "Arms 2 Hydro stacks",
                     "When Pyro has stacks, consumes all",
                     "Pyro stacks for {X:mult,C:white}X2{} Mult"
+                }
+            },
+            m_teyvatro_electro = {
+                name = "Electro Card",
+                text = {
+                    "Without Pyro, sets 2 Electro stacks",
+                    "With Pyro, Overload consumes all",
+                    "Pyro/Electro stacks for {X:mult,C:white}X3{} Mult",
+                    "1 in 2 to remove this enhancement"
                 }
             },
             m_teyvatro_cryo = {
