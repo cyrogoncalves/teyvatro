@@ -97,7 +97,7 @@ SMODS.Enhancement({
         if context.cardarea == G.play and context.main_scoring then
             if G.GAME.active_elements.h > 0 then
                 teyvatro_refresh({ h = G.GAME.active_elements.h - 1 }, {text="Vaporize", colour=G.C.RED})
-                return { xmult = 1.5, card = context.other_card }
+                return { xmult = 1.5 }
             elseif G.GAME.active_elements.c > 0 then
                 teyvatro_refresh({ c = 0 }, {text="Melt", colour=G.C.RED})
                 return { xmult = 2 }
@@ -118,10 +118,18 @@ SMODS.Enhancement({
         if context.cardarea == G.play and context.main_scoring then
             if G.GAME.active_elements.p > 0 then
                 teyvatro_refresh({ p = 0 }, {text="Vaporize", colour=G.C.BLUE})
-                return { xmult = 2, card = context.other_card }
+                return { xmult = 2 }
             elseif G.GAME.active_elements.c > 0 then
                 G.GAME.teyvatro_freeze = G.GAME.teyvatro_freeze + 1
-                teyvatro_refresh({ h = 0, c = 0 }, {text="Freeze", colour=G.C.BLUE})
+                teyvatro_refresh({ c = 0 }, {text="Freeze", colour=G.C.BLUE})
+            elseif G.GAME.active_elements.e > 0 then
+                -- cumulative round-scoped mult
+                teyvatro_refresh(
+                    { h = 1, e = G.GAME.active_elements.e - 1 },
+                    { text = "Electro-charged", colour = G.C.BLUE }
+                )
+                G.GAME.teyvatro_electrocharged = G.GAME.teyvatro_electrocharged + 1
+                return { mult = G.GAME.teyvatro_electrocharged }
             else
                 teyvatro_refresh({ h = 2 }, {})
             end
@@ -137,6 +145,13 @@ SMODS.Enhancement({
         if context.cardarea == G.play and context.main_scoring then
             if G.GAME.active_elements.p > 0 then
                 return teyvatro_trigger_overload(card, G.C.SECONDARY_SET.Tarot)
+            elseif G.GAME.active_elements.h > 0 then -- Electro-charged: cumulative round-scoped mult
+                teyvatro_refresh(
+                    { h = G.GAME.active_elements.e - 1, e = 1 },
+                    { text = "Electro-charged", colour = G.C.SECONDARY_SET.Tarot }
+                )
+                G.GAME.teyvatro_electrocharged = G.GAME.teyvatro_electrocharged + 1
+                return { mult = G.GAME.teyvatro_electrocharged }
             else
                 teyvatro_refresh({ e = 2 }, {})
             end
@@ -155,7 +170,7 @@ SMODS.Enhancement({
                 return { xmult = 1.5 }
             elseif G.GAME.active_elements.h > 0 then
                 G.GAME.teyvatro_freeze = G.GAME.teyvatro_freeze + 1
-                teyvatro_refresh({ c = 0, h = 0 }, {text="Freeze", colour=G.C.UI.TEXT_LIGHT})
+                teyvatro_refresh({ h = 0 }, {text="Freeze", colour=G.C.UI.TEXT_LIGHT})
             else
                 teyvatro_refresh({ c = 2 }, {})
             end
@@ -165,6 +180,7 @@ SMODS.Enhancement({
 
 local function teyvatro_reset()
     G.GAME.teyvatro_freeze = 0
+    G.GAME.teyvatro_electrocharged = 0
     G.GAME.active_elements = { p=0, h=0, e=0, c=0 }
     --G.GAME.teyvatro_active_stack_indicator = nil
     teyvatro_refresh_ui(G.GAME.active_elements, {})
@@ -197,7 +213,7 @@ SMODS.Back({
             local pyro_count = math.floor(#starting_cards / 2)
             for i, card in ipairs(starting_cards) do
                 card:set_ability(i <= pyro_count
-                    and G.P_CENTERS.m_teyvatro_pyro
+                    and G.P_CENTERS.m_teyvatro_hydro
                     or G.P_CENTERS.m_teyvatro_electro)
             end
 
