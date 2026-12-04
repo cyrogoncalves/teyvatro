@@ -5,7 +5,7 @@ SMODS.Atlas({ key = "teyvatro_elements", path = "teyvatro_elements.png", px = 32
 function teyvatro_refresh_ui(elements, reaction)
     if not G or not G.play then return end
 
-    if G.GAME.teyvatro_active_stack_indicator
+    if G.GAME.teyvatro_active_stack_indicator and G.GAME.teyvatro_active_stack_indicator.remove
         then G.GAME.teyvatro_active_stack_indicator:remove() end
     local items = {
         { counter = elements.p, position = { x = 0, y = 0 } },
@@ -136,7 +136,7 @@ SMODS.Enhancement({
 local function teyvatro_reset()
     G.GAME.teyvatro_freeze = 0
     G.GAME.active_elements = { p=0, h=0, c=0 }
-    G.GAME.teyvatro_active_stack_indicator = nil
+    --G.GAME.teyvatro_active_stack_indicator = nil
     teyvatro_refresh_ui(G.GAME.active_elements, {})
 end
 
