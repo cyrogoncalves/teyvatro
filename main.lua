@@ -138,6 +138,38 @@ SMODS.Enhancement({
 })
 
 SMODS.Enhancement({
+    key = "anemo",
+    atlas = "teyvatro",
+    pos = { x = 2, y = 0 },
+    calculate = function(_self, card, context)
+        if context.cardarea == G.play and context.main_scoring
+                and context.scoring_hand[#context.scoring_hand] ~= card then
+            local elements = {
+                p = { enhancement = G.P_CENTERS.m_teyvatro_pyro, colour = G.C.RED },
+                h = { enhancement = G.P_CENTERS.m_teyvatro_hydro, colour = G.C.BLUE },
+                e = { enhancement = G.P_CENTERS.m_teyvatro_electro, colour = G.C.SECONDARY_SET.Tarot },
+                c = { enhancement = G.P_CENTERS.m_teyvatro_cryo, colour = G.C.UI.TEXT_LIGHT },
+            }
+            for k, el in pairs(elements) do
+                if G.GAME.active_elements[k] > 0 then
+                    for i, c in pairs(context.scoring_hand) do
+                        if c == card then
+                            G.E_MANAGER:add_event(Event({ func = function()
+                                context.scoring_hand[i + 1]:set_ability(el.enhancement)
+                                return true
+                            end }))
+                            break
+                        end
+                    end
+                    teyvatro_refresh({ [k] = 2 }, { text="Swirl", el.colour })
+                    return { bonus = 60 }
+                end
+            end
+        end
+    end
+})
+
+SMODS.Enhancement({
     key = "electro",
     atlas = "teyvatro",
     pos = { x = 3, y = 0 },
@@ -232,9 +264,15 @@ SMODS.Back({
             local pyro_count = math.floor(#starting_cards / 2)
             for i, card in ipairs(starting_cards) do
                 if i % 2 == 0 then
-                    card:set_ability(i <= pyro_count
-                        and G.P_CENTERS.m_teyvatro_cryo
-                        or G.P_CENTERS.m_teyvatro_electro)
+                    if i % 4 == 0 then
+                        card:set_ability(i <= pyro_count
+                            and G.P_CENTERS.m_teyvatro_pyro
+                            or G.P_CENTERS.m_teyvatro_anemo)
+                    else
+                        card:set_ability(i <= pyro_count
+                            and G.P_CENTERS.m_teyvatro_cryo
+                            or G.P_CENTERS.m_teyvatro_hydro)
+                    end
                 end
             end
 
