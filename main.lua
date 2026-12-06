@@ -152,6 +152,12 @@ SMODS.Enhancement({
                 )
                 G.GAME.teyvatro_electrocharged = G.GAME.teyvatro_electrocharged + 1
                 return { mult = G.GAME.teyvatro_electrocharged }
+            elseif G.GAME.active_elements.c > 0 then
+                G.GAME.teyvatro_superconduct = 2
+                teyvatro_refresh(
+                    { c = 0 },
+                    { text = "Superconduct", colour = G.C.SECONDARY_SET.Tarot }
+                )
             else
                 teyvatro_refresh({ e = 2 }, {})
             end
@@ -171,6 +177,12 @@ SMODS.Enhancement({
             elseif G.GAME.active_elements.h > 0 then
                 G.GAME.teyvatro_freeze = G.GAME.teyvatro_freeze + 1
                 teyvatro_refresh({ h = 0 }, {text="Freeze", colour=G.C.UI.TEXT_LIGHT})
+            elseif G.GAME.active_elements.e > 0 then
+                G.GAME.teyvatro_superconduct = 2
+                teyvatro_refresh(
+                    { e = 0 },
+                    { text = "Superconduct", colour = G.C.UI.TEXT_LIGHT }
+                )
             else
                 teyvatro_refresh({ c = 2 }, {})
             end
@@ -181,6 +193,7 @@ SMODS.Enhancement({
 local function teyvatro_reset()
     G.GAME.teyvatro_freeze = 0
     G.GAME.teyvatro_electrocharged = 0
+    G.GAME.teyvatro_superconduct = 0
     G.GAME.active_elements = { p=0, h=0, e=0, c=0 }
     --G.GAME.teyvatro_active_stack_indicator = nil
     teyvatro_refresh_ui(G.GAME.active_elements, {})
@@ -191,9 +204,15 @@ SMODS.current_mod.reset_game_globals = function(_run_start)
 end
 
 SMODS.current_mod.calculate = function(_self, context)
-    if context.round_eval and G.GAME then
+    if not G.GAME then return end
+    if context.round_eval then
         teyvatro_reset()
-    elseif context.after and G.GAME then
+    elseif context.individual and context.cardarea == G.play
+            and G.GAME.teyvatro_superconduct > 0 and context.other_card
+            and context.other_card.ability.set ~= "Enhanced" then
+        return { chips = 30, card = context.other_card }
+    elseif context.after then
+        G.GAME.teyvatro_superconduct = math.max(0, G.GAME.teyvatro_superconduct - 1)
         teyvatro_refresh({}, {})
     end
 end
@@ -212,9 +231,11 @@ SMODS.Back({
 
             local pyro_count = math.floor(#starting_cards / 2)
             for i, card in ipairs(starting_cards) do
-                card:set_ability(i <= pyro_count
-                    and G.P_CENTERS.m_teyvatro_hydro
-                    or G.P_CENTERS.m_teyvatro_electro)
+                if i % 2 == 0 then
+                    card:set_ability(i <= pyro_count
+                        and G.P_CENTERS.m_teyvatro_cryo
+                        or G.P_CENTERS.m_teyvatro_electro)
+                end
             end
 
             return true
