@@ -70,6 +70,40 @@ local function teyvatro_trigger_overload(card, reaction_colour)
     return { xmult = 3, card = card }
 end
 
+SMODS.Seal({
+    key = "crystal",
+    atlas = "teyvatro",
+    pos = { x = 0, y = 1 },
+    calculate = function(_self, card, context)
+        if context.playing_card_end_of_round and context.cardarea == G.hand then
+            ease_dollars(2 * (card.ability.teyvatro_crystallize_count or 0))
+            play_sound('gold_seal')
+            card:juice_up(0.3, 0.5)
+            card:set_seal(nil, true, true)
+            card.ability.teyvatro_crystallize_count = nil
+            return { message = "Moneh!", colour = G.C.GOLD }
+        end
+    end
+})
+
+local function teyvatro_apply_crystallize(element)
+    if not G.hand or not G.hand.cards then return end
+    for _, held_card in ipairs(G.hand.cards) do
+        if held_card.config.center.key == "m_teyvatro_" .. element then
+            G.E_MANAGER:add_event(Event({ func = function()
+                local count = held_card.ability.teyvatro_crystallize_count or 0
+                if held_card.seal ~= "teyvatro_crystal" then
+                    held_card:set_seal("teyvatro_crystal")
+                    count = 0
+                end
+                held_card.ability.teyvatro_crystallize_count = count + 1
+                return true
+            end }))
+            return
+        end
+    end
+end
+
 local orig_draw_from_play_to_discard = G.FUNCS.draw_from_play_to_discard
 G.FUNCS.draw_from_play_to_discard = function(e)
     if not G.GAME.teyvatro_freeze then return orig_draw_from_play_to_discard(e) end
@@ -222,6 +256,33 @@ SMODS.Enhancement({
     end
 })
 
+SMODS.Enhancement({
+    key = "geo",
+    atlas = "teyvatro",
+    pos = { x = 6, y = 0 },
+    calculate = function(_self, _card, context)
+        if context.cardarea == G.play and context.main_scoring then
+            local active = G.GAME.active_elements
+            local reactions = {
+                { stack = "p", element = "pyro", colour = G.C.RED },
+                { stack = "h", element = "hydro", colour = G.C.BLUE },
+                { stack = "e", element = "electro", colour = G.C.SECONDARY_SET.Tarot },
+                { stack = "c", element = "cryo", colour = G.C.UI.TEXT_LIGHT }
+            }
+            for _, reaction in ipairs(reactions) do
+                if active[reaction.stack] > 0 then
+                    teyvatro_apply_crystallize(reaction.element)
+                    teyvatro_refresh(
+                        { [reaction.stack] = 0 },
+                        { text = "Crystallize", reaction.colour }
+                    )
+                    break
+                end
+            end
+        end
+    end
+})
+
 local function teyvatro_reset()
     G.GAME.teyvatro_freeze = 0
     G.GAME.teyvatro_electrocharged = 0
@@ -264,15 +325,15 @@ SMODS.Back({
             local pyro_count = math.floor(#starting_cards / 2)
             for i, card in ipairs(starting_cards) do
                 if i % 2 == 0 then
-                    if i % 4 == 0 then
+                    --if i % 4 == 0 then
                         card:set_ability(i <= pyro_count
                             and G.P_CENTERS.m_teyvatro_pyro
-                            or G.P_CENTERS.m_teyvatro_anemo)
-                    else
-                        card:set_ability(i <= pyro_count
-                            and G.P_CENTERS.m_teyvatro_cryo
-                            or G.P_CENTERS.m_teyvatro_hydro)
-                    end
+                            or G.P_CENTERS.m_teyvatro_geo)
+                    --else
+                    --    card:set_ability(i <= pyro_count
+                    --        and G.P_CENTERS.m_teyvatro_cryo
+                    --        or G.P_CENTERS.m_teyvatro_hydro)
+                    --end
                 end
             end
 

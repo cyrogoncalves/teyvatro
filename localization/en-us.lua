@@ -45,7 +45,27 @@ return {
                     "When Pyro has stacks, consumes 1",
                     "Pyro stack for {X:mult,C:white}X1.5{} Mult"
                 }
+            },
+            m_teyvatro_geo = {
+                name = "Geo Card",
+                text = {
+                    "Does not arm Geo stacks",
+                    "Crystallizes with active Pyro, Hydro,",
+                    "Electro, or Cryo (priority in that order)",
+                    "Consumes all stacks of that element",
+                    "Marks its leftmost held card for",
+                    "{C:money}$2{} per reaction at round end"
+                }
             }
+        },
+        Other = {
+            teyvatro_crystal_seal = {
+                name = "Crystal Seal",
+                text = {
+                    "Earn {C:money}$2{} at end of round",
+                    "for each Crystallize on this card"
+                },
+            },
         }
     }
 }
