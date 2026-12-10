@@ -1,5 +1,6 @@
 ---@diagnostic disable: missing-fields, need-check-nil, param-type-mismatch, inject-field
 SMODS.Atlas({ key = "teyvatro", path = "teyvatro.png", px = 71, py = 95 })
+SMODS.Atlas({ key = "teyvatro_enhancements", path = "teyvatro.png", px = 71, py = 95 })
 SMODS.Atlas({ key = "teyvatro_elements", path = "teyvatro_elements.png", px = 32, py = 32 })
 
 function teyvatro_refresh_ui(elements, reaction)
@@ -70,33 +71,32 @@ local function teyvatro_trigger_overload(card, reaction_colour)
     return { xmult = 3, card = card }
 end
 
-SMODS.Seal({
-    key = "crystal",
-    atlas = "teyvatro",
-    pos = { x = 0, y = 1 },
-    calculate = function(_self, card, context)
-        if context.playing_card_end_of_round and context.cardarea == G.hand then
-            ease_dollars(2 * (card.ability.teyvatro_crystallize_count or 0))
-            play_sound('gold_seal')
-            card:juice_up(0.3, 0.5)
-            card:set_seal(nil, true, true)
-            card.ability.teyvatro_crystallize_count = nil
-            return { message = "Moneh!", colour = G.C.GOLD }
+local shield_sprite = nil
+
+SMODS.DrawStep {
+    key = 'quantum_enhancement_overlay',
+    order = 35,
+    layers = { card = true, both = true },
+    conditions = { facing = 'front' },
+    func = function(card, _layer)
+        if (card.ability.teyvatro_shield or 0) > 0 then
+            if shield_sprite == nil then
+                shield_sprite = Sprite(0, 0, 1, 1, G.ASSET_ATLAS.teyvatro_enhancements, { x = 0, y = 1 })
+            end
+            shield_sprite.role.draw_major = card
+            shield_sprite:draw_shader('dissolve', nil, nil, nil, card.children.center)
         end
     end
-})
+}
 
 local function teyvatro_apply_crystallize(element)
     if not G.hand or not G.hand.cards then return end
     for _, held_card in ipairs(G.hand.cards) do
         if held_card.config.center.key == "m_teyvatro_" .. element then
-            G.E_MANAGER:add_event(Event({ func = function()
-                local count = held_card.ability.teyvatro_crystallize_count or 0
-                if held_card.seal ~= "teyvatro_crystal" then
-                    held_card:set_seal("teyvatro_crystal")
-                    count = 0
-                end
-                held_card.ability.teyvatro_crystallize_count = count + 1
+            G.E_MANAGER:add_event(Event({ trigger = 'after', delay = 0.3, func = function()
+                held_card:juice_up(0.3, 0.3)
+                --play_sound(sound.sound, sound.per, sound.vol)
+                held_card.ability.teyvatro_shield = (held_card.ability.teyvatro_shield or 0) + 1
                 return true
             end }))
             return
@@ -300,6 +300,16 @@ SMODS.current_mod.calculate = function(_self, context)
     if not G.GAME then return end
     if context.round_eval then
         teyvatro_reset()
+    elseif context.individual and context.end_of_round and context.cardarea == G.hand then
+        local card = context.other_card
+        local count = card.ability.teyvatro_shield or 0
+        if count > 0 then
+            ease_dollars(2 * count)
+            play_sound('gold_seal')
+            card:juice_up(0.3, 0.5)
+            card.ability.teyvatro_shield = 0
+            return { message = "Moneh!", colour = G.C.GOLD }
+        end
     elseif context.individual and context.cardarea == G.play
             and G.GAME.teyvatro_superconduct > 0 and context.other_card
             and context.other_card.ability.set ~= "Enhanced" then
@@ -324,7 +334,7 @@ SMODS.Back({
 
             local pyro_count = math.floor(#starting_cards / 2)
             for i, card in ipairs(starting_cards) do
-                if i % 2 == 0 then
+                --if i % 2 == 0 then
                     --if i % 4 == 0 then
                         card:set_ability(i <= pyro_count
                             and G.P_CENTERS.m_teyvatro_pyro
@@ -334,7 +344,7 @@ SMODS.Back({
                     --        and G.P_CENTERS.m_teyvatro_cryo
                     --        or G.P_CENTERS.m_teyvatro_hydro)
                     --end
-                end
+                --end
             end
 
             return true
