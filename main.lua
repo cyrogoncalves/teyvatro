@@ -101,7 +101,14 @@ end
 local function teyvatro_apply(card, context, element)
     local active = G.GAME.active_elements
 
-    if element.key == "pyro" and active.e > 0 or element.key == "electro" and active.p > 0 then
+    if element.key == "pyro" and active.h > 0 or element.key == "hydro" and active.p > 0 then
+        teyvatro_refresh(active.h > 0 and { h=active.h-1 } or { p=0 }, "Vaporize", element)
+        return { xmult = active.h > 0 and 1.5 or 2 }
+    elseif element.key == "pyro" and active.c > 0 or element.key == "cryo" and active.p > 0 then
+        teyvatro_refresh(active.c > 0 and { c=0 } or { p=active.p-1 }, "Melt", element)
+        return { xmult = active.c > 0 and 2 or 1.5 }
+
+    elseif element.key == "pyro" and active.e > 0 or element.key == "electro" and active.p > 0 then
         if SMODS.pseudorandom_probability(card, "teyvatro_overload", 1, 2) then
             G.E_MANAGER:add_event(Event({ func = function()
                 card:set_ability(G.P_CENTERS.c_base)
@@ -110,36 +117,26 @@ local function teyvatro_apply(card, context, element)
         end
         teyvatro_refresh({ p = 0, e = 0 }, "Overload", element)
         return { xmult = 3, card = card }
-    end
 
-    if element.key == "pyro" then
-        if active.h > 0 then
-            teyvatro_refresh({ h = active.h - 1 }, "Vaporize", element)
-            return { xmult = 1.5 }
-        elseif active.c > 0 then
-            teyvatro_refresh({ c = 0 }, "Melt", element)
-            return { xmult = 2 }
-        else
-            teyvatro_refresh({ p = 2 })
-        end
+    elseif element.key == "hydro" and active.c > 0 or element.key == "cryo" and active.h > 0 then
+        G.GAME.teyvatro_freeze = G.GAME.teyvatro_freeze + 1
+        teyvatro_refresh({ h=0, c=0 }, "Freeze", element)
+        return
 
-    elseif element.key == "hydro" then
-        if active.p > 0 then
-            teyvatro_refresh({ p = 0 }, "Vaporize", element)
-            return { xmult = 2 }
-        elseif active.c > 0 then
-            G.GAME.teyvatro_freeze = G.GAME.teyvatro_freeze + 1
-            teyvatro_refresh({ c = 0 }, "Freeze", element)
-        elseif active.e > 0 then
-            -- cumulative round-scoped mult
-            teyvatro_refresh({ h = 1, e = active.e - 1 }, "Electro-charged", element)
-            G.GAME.teyvatro_electrocharged = G.GAME.teyvatro_electrocharged + 1
-            return { mult = G.GAME.teyvatro_electrocharged }
-        else
-            teyvatro_refresh({ h = 2 })
-        end
+    elseif element.key == "hydro" and active.e > 0 or element.key == "electro" and active.h > 0 then
+        -- cumulative round-scoped mult
+        G.GAME.teyvatro_electrocharged = G.GAME.teyvatro_electrocharged + 1
+        local up = active.e > 0 and { h=1, e=active.e-1 } or { h=active.h-1, e=1 }
+        teyvatro_refresh(up, "Electro-charged", element)
+        return { mult = G.GAME.teyvatro_electrocharged }
 
-    elseif element.key == "anemo" and context.scoring_hand[#context.scoring_hand] ~= card then
+    elseif element.key == "electro" and active.c > 0 or element.key == "cryo" and active.e > 0 then
+        G.GAME.teyvatro_superconduct = 2
+        teyvatro_refresh({ e=0, c=0 }, "Superconduct", element)
+        return
+
+    elseif element.key == "anemo" then
+        if context.scoring_hand[#context.scoring_hand] == card then return end
         for _, el in ipairs(elements) do
             if (active[el.stack] or 0) > 0 then
                 for i, c in pairs(context.scoring_hand) do
@@ -154,32 +151,6 @@ local function teyvatro_apply(card, context, element)
                 teyvatro_refresh({ [el.stack] = 2 }, "Swirl", el)
                 return { bonus = 60 }
             end
-        end
-
-    elseif element.key == "electro" then
-        if active.h > 0 then -- Electro-charged: cumulative round-scoped mult
-            teyvatro_refresh({ h = active.e - 1, e = 1 }, "Electro-charged", element)
-            G.GAME.teyvatro_electrocharged = G.GAME.teyvatro_electrocharged + 1
-            return { mult = G.GAME.teyvatro_electrocharged }
-        elseif active.c > 0 then
-            G.GAME.teyvatro_superconduct = 2
-            teyvatro_refresh({ c = 0 }, "Superconduct", element)
-        else
-            teyvatro_refresh({ e = 2 })
-        end
-
-    elseif element.key == "cryo" then
-        if active.p > 0 then
-            teyvatro_refresh({ p = active.p - 1 }, "Melt", element)
-            return { xmult = 1.5 }
-        elseif active.h > 0 then
-            G.GAME.teyvatro_freeze = G.GAME.teyvatro_freeze + 1
-            teyvatro_refresh({ h = 0 }, "Freeze", element)
-        elseif active.e > 0 then
-            G.GAME.teyvatro_superconduct = 2
-            teyvatro_refresh({ e = 0 }, "Superconduct", element)
-        else
-            teyvatro_refresh({ c = 2 })
         end
 
     elseif element.key == "geo" then
@@ -200,6 +171,9 @@ local function teyvatro_apply(card, context, element)
                 break
             end
         end
+
+    else
+        teyvatro_refresh({ [element.stack] = 2 })
     end
 end
 
