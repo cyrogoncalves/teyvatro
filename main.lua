@@ -60,17 +60,6 @@ local function teyvatro_refresh(updates, reaction)
     end }))
 end
 
-local function teyvatro_trigger_overload(card, reaction_colour)
-    teyvatro_refresh({ p = 0, e = 0 }, { text = "Overload", colour = reaction_colour })
-    if SMODS.pseudorandom_probability(card, "teyvatro_overload", 1, 2) then
-        G.E_MANAGER:add_event(Event({ func = function()
-            card:set_ability(G.P_CENTERS.c_base)
-            return true
-        end }))
-    end
-    return { xmult = 3, card = card }
-end
-
 local shield_sprite = nil
 
 SMODS.DrawStep {
@@ -88,21 +77,6 @@ SMODS.DrawStep {
         end
     end
 }
-
-local function teyvatro_apply_crystallize(element)
-    if not G.hand or not G.hand.cards then return end
-    for _, held_card in ipairs(G.hand.cards) do
-        if held_card.config.center.key == "m_teyvatro_" .. element then
-            G.E_MANAGER:add_event(Event({ trigger = 'after', delay = 0.3, func = function()
-                held_card:juice_up(0.3, 0.3)
-                --play_sound(sound.sound, sound.per, sound.vol)
-                held_card.ability.teyvatro_shield = (held_card.ability.teyvatro_shield or 0) + 1
-                return true
-            end }))
-            return
-        end
-    end
-end
 
 local orig_card_uiBox = Card.generate_UIBox_ability_table
 function Card.generate_UIBox_ability_table(self)
@@ -133,165 +107,139 @@ G.FUNCS.draw_from_play_to_discard = function(e)
     G.GAME.teyvatro_freeze = 0
 end
 
-SMODS.Enhancement({
-    key = "pyro",
-    atlas = "teyvatro",
-    pos = { x = 0, y = 0 },
-    calculate = function(_self, card, context)
-        if context.cardarea == G.play and context.main_scoring then
-            if G.GAME.active_elements.h > 0 then
-                teyvatro_refresh({ h = G.GAME.active_elements.h - 1 }, {text="Vaporize", colour=G.C.RED})
-                return { xmult = 1.5 }
-            elseif G.GAME.active_elements.c > 0 then
-                teyvatro_refresh({ c = 0 }, {text="Melt", colour=G.C.RED})
-                return { xmult = 2 }
-            elseif G.GAME.active_elements.e > 0 then
-                return teyvatro_trigger_overload(card, G.C.RED)
-            else
-                teyvatro_refresh({ p = 2 }, {})
-            end
-        end
-    end
-})
+local elements = {
+    { stack = "p", key = "pyro", colour = G.C.RED },
+    { stack = "h", key = "hydro", colour = G.C.BLUE },
+    { stack = "a", key = "anemo", colour = G.C.PALE_GREEN },
+    { stack = "e", key = "electro", colour = G.C.PURPLE },
+    { stack = "d", key = "dendro", colour = G.C.GREEN },
+    { stack = "c", key = "cryo", colour = G.C.UI.TEXT_LIGHT },
+    { stack = "g", key = "geo", colour = G.C.GOLD }
+}
 
-SMODS.Enhancement({
-    key = "hydro",
-    atlas = "teyvatro",
-    pos = { x = 1, y = 0 },
-    calculate = function(_self, _card, context)
-        if context.cardarea == G.play and context.main_scoring then
-            if G.GAME.active_elements.p > 0 then
-                teyvatro_refresh({ p = 0 }, {text="Vaporize", colour=G.C.BLUE})
-                return { xmult = 2 }
-            elseif G.GAME.active_elements.c > 0 then
-                G.GAME.teyvatro_freeze = G.GAME.teyvatro_freeze + 1
-                teyvatro_refresh({ c = 0 }, {text="Freeze", colour=G.C.BLUE})
-            elseif G.GAME.active_elements.e > 0 then
-                -- cumulative round-scoped mult
-                teyvatro_refresh(
-                    { h = 1, e = G.GAME.active_elements.e - 1 },
-                    { text = "Electro-charged", colour = G.C.BLUE }
-                )
-                G.GAME.teyvatro_electrocharged = G.GAME.teyvatro_electrocharged + 1
-                return { mult = G.GAME.teyvatro_electrocharged }
-            else
-                teyvatro_refresh({ h = 2 }, {})
-            end
-        end
-    end
-})
+local function teyvatro_apply(card, context, element)
+    local active = G.GAME.active_elements
 
-SMODS.Enhancement({
-    key = "anemo",
-    atlas = "teyvatro",
-    pos = { x = 2, y = 0 },
-    calculate = function(_self, card, context)
-        if context.cardarea == G.play and context.main_scoring
-                and context.scoring_hand[#context.scoring_hand] ~= card then
-            local elements = {
-                p = { enhancement = G.P_CENTERS.m_teyvatro_pyro, colour = G.C.RED },
-                h = { enhancement = G.P_CENTERS.m_teyvatro_hydro, colour = G.C.BLUE },
-                e = { enhancement = G.P_CENTERS.m_teyvatro_electro, colour = G.C.SECONDARY_SET.Tarot },
-                c = { enhancement = G.P_CENTERS.m_teyvatro_cryo, colour = G.C.UI.TEXT_LIGHT },
-            }
-            for k, el in pairs(elements) do
-                if G.GAME.active_elements[k] > 0 then
-                    for i, c in pairs(context.scoring_hand) do
-                        if c == card then
-                            G.E_MANAGER:add_event(Event({ func = function()
-                                context.scoring_hand[i + 1]:set_ability(el.enhancement)
-                                return true
-                            end }))
-                            break
-                        end
+    if element.key == "pyro" and active.e > 0 or element.key == "electro" and active.p > 0 then
+        teyvatro_refresh({ p = 0, e = 0 }, { text = "Overload", colour = element.colour })
+        if SMODS.pseudorandom_probability(card, "teyvatro_overload", 1, 2) then
+            G.E_MANAGER:add_event(Event({ func = function()
+                card:set_ability(G.P_CENTERS.c_base)
+                return true
+            end }))
+        end
+        return { xmult = 3, card = card }
+    end
+
+    if element.key == "pyro" then
+        if active.h > 0 then
+            teyvatro_refresh({ h = active.h - 1 }, {text="Vaporize", colour=element.colour})
+            return { xmult = 1.5 }
+        elseif active.c > 0 then
+            teyvatro_refresh({ c = 0 }, {text="Melt", colour=element.colour})
+            return { xmult = 2 }
+        else
+            teyvatro_refresh({ p = 2 }, {})
+        end
+
+    elseif element.key == "hydro" then
+        if active.p > 0 then
+            teyvatro_refresh({ p = 0 }, {text="Vaporize", colour=element.colour})
+            return { xmult = 2 }
+        elseif active.c > 0 then
+            G.GAME.teyvatro_freeze = G.GAME.teyvatro_freeze + 1
+            teyvatro_refresh({ c = 0 }, {text="Freeze", colour=element.colour})
+        elseif active.e > 0 then
+            -- cumulative round-scoped mult
+            teyvatro_refresh(
+                { h = 1, e = active.e - 1 },
+                { text = "Electro-charged", colour = element.colour }
+            )
+            G.GAME.teyvatro_electrocharged = G.GAME.teyvatro_electrocharged + 1
+            return { mult = G.GAME.teyvatro_electrocharged }
+        else
+            teyvatro_refresh({ h = 2 }, {})
+        end
+
+    elseif element.key == "anemo" and context.scoring_hand[#context.scoring_hand] ~= card then
+        for _, el in ipairs(elements) do
+            if (active[el.stack] or 0) > 0 then
+                for i, c in pairs(context.scoring_hand) do
+                    if c == card then
+                        G.E_MANAGER:add_event(Event({ func = function()
+                            context.scoring_hand[i + 1]:set_ability("m_teyvatro_"..el.key)
+                            return true
+                        end }))
+                        break
                     end
-                    teyvatro_refresh({ [k] = 2 }, { text="Swirl", el.colour })
-                    return { bonus = 60 }
                 end
+                teyvatro_refresh({ [el.stack] = 2 }, { text="Swirl", el.colour })
+                return { bonus = 60 }
             end
         end
-    end
-})
 
-SMODS.Enhancement({
-    key = "electro",
-    atlas = "teyvatro",
-    pos = { x = 3, y = 0 },
-    calculate = function(_self, card, context)
-        if context.cardarea == G.play and context.main_scoring then
-            if G.GAME.active_elements.p > 0 then
-                return teyvatro_trigger_overload(card, G.C.SECONDARY_SET.Tarot)
-            elseif G.GAME.active_elements.h > 0 then -- Electro-charged: cumulative round-scoped mult
-                teyvatro_refresh(
-                    { h = G.GAME.active_elements.e - 1, e = 1 },
-                    { text = "Electro-charged", colour = G.C.SECONDARY_SET.Tarot }
-                )
-                G.GAME.teyvatro_electrocharged = G.GAME.teyvatro_electrocharged + 1
-                return { mult = G.GAME.teyvatro_electrocharged }
-            elseif G.GAME.active_elements.c > 0 then
-                G.GAME.teyvatro_superconduct = 2
-                teyvatro_refresh(
-                    { c = 0 },
-                    { text = "Superconduct", colour = G.C.SECONDARY_SET.Tarot }
-                )
-            else
-                teyvatro_refresh({ e = 2 }, {})
-            end
+    elseif element.key == "electro" then
+        if active.h > 0 then -- Electro-charged: cumulative round-scoped mult
+            teyvatro_refresh(
+                { h = active.e - 1, e = 1 },
+                { text = "Electro-charged", colour = element.colour }
+            )
+            G.GAME.teyvatro_electrocharged = G.GAME.teyvatro_electrocharged + 1
+            return { mult = G.GAME.teyvatro_electrocharged }
+        elseif active.c > 0 then
+            G.GAME.teyvatro_superconduct = 2
+            teyvatro_refresh({ c = 0 }, { text = "Superconduct", colour = element.colour })
+        else
+            teyvatro_refresh({ e = 2 }, {})
         end
-    end
-})
 
-SMODS.Enhancement({
-    key = "cryo",
-    atlas = "teyvatro",
-    pos = { x = 5, y = 0 },
-    calculate = function(_self, _card, context)
-        if context.cardarea == G.play and context.main_scoring then
-            if G.GAME.active_elements.p > 0 then
-                teyvatro_refresh({ p = G.GAME.active_elements.p - 1 }, {text="Melt", colour=G.C.UI.TEXT_LIGHT})
-                return { xmult = 1.5 }
-            elseif G.GAME.active_elements.h > 0 then
-                G.GAME.teyvatro_freeze = G.GAME.teyvatro_freeze + 1
-                teyvatro_refresh({ h = 0 }, {text="Freeze", colour=G.C.UI.TEXT_LIGHT})
-            elseif G.GAME.active_elements.e > 0 then
-                G.GAME.teyvatro_superconduct = 2
-                teyvatro_refresh(
-                    { e = 0 },
-                    { text = "Superconduct", colour = G.C.UI.TEXT_LIGHT }
-                )
-            else
-                teyvatro_refresh({ c = 2 }, {})
-            end
+    elseif element.key == "cryo" then
+        if active.p > 0 then
+            teyvatro_refresh({ p = active.p - 1 }, {text="Melt", colour=element.colour})
+            return { xmult = 1.5 }
+        elseif active.h > 0 then
+            G.GAME.teyvatro_freeze = G.GAME.teyvatro_freeze + 1
+            teyvatro_refresh({ h = 0 }, {text="Freeze", colour=element.colour})
+        elseif active.e > 0 then
+            G.GAME.teyvatro_superconduct = 2
+            teyvatro_refresh({ e = 0 }, { text = "Superconduct", colour = element.colour })
+        else
+            teyvatro_refresh({ c = 2 }, {})
         end
-    end
-})
 
-SMODS.Enhancement({
-    key = "geo",
-    atlas = "teyvatro",
-    pos = { x = 6, y = 0 },
-    calculate = function(_self, _card, context)
-        if context.cardarea == G.play and context.main_scoring then
-            local active = G.GAME.active_elements
-            local reactions = {
-                { stack = "p", element = "pyro", colour = G.C.RED },
-                { stack = "h", element = "hydro", colour = G.C.BLUE },
-                { stack = "e", element = "electro", colour = G.C.SECONDARY_SET.Tarot },
-                { stack = "c", element = "cryo", colour = G.C.UI.TEXT_LIGHT }
-            }
-            for _, reaction in ipairs(reactions) do
-                if active[reaction.stack] > 0 then
-                    teyvatro_apply_crystallize(reaction.element)
-                    teyvatro_refresh(
-                        { [reaction.stack] = 0 },
-                        { text = "Crystallize", reaction.colour }
-                    )
-                    break
+    elseif element.key == "geo" then
+        for _, el in ipairs(elements) do
+            if (active[el.stack] or 0) > 0 then
+                for _, held_card in ipairs(G.hand.cards) do
+                    if held_card.config.center.key == "m_teyvatro_" .. el.key then
+                        G.E_MANAGER:add_event(Event({ trigger = 'after', delay = 0.3, func = function()
+                            held_card:juice_up(0.3, 0.3)
+                            --play_sound(sound.sound, sound.per, sound.vol)
+                            held_card.ability.teyvatro_shield = (held_card.ability.teyvatro_shield or 0) + 1
+                            return true
+                        end }))
+                        break
+                    end
                 end
+                teyvatro_refresh({ [el.stack] = 0 }, { text = "Crystallize", el.colour })
+                break
             end
         end
     end
-})
+end
+
+for i, el in ipairs(elements) do
+    SMODS.Enhancement({
+        key = el.key,
+        atlas = "teyvatro",
+        pos = { x = i-1, y = 0 },
+        calculate = function(_self, card, context)
+            if context.cardarea == G.play and context.main_scoring then
+                return teyvatro_apply(card, context, el)
+            end
+        end
+    })
+end
 
 local function teyvatro_reset()
     G.GAME.teyvatro_freeze = 0
@@ -344,17 +292,17 @@ SMODS.Back({
 
             local pyro_count = math.floor(#starting_cards / 2)
             for i, card in ipairs(starting_cards) do
-                --if i % 2 == 0 then
-                    --if i % 4 == 0 then
+                if i % 2 == 0 then
+                    if i % 4 == 0 then
                         card:set_ability(i <= pyro_count
                             and G.P_CENTERS.m_teyvatro_pyro
                             or G.P_CENTERS.m_teyvatro_geo)
-                    --else
-                    --    card:set_ability(i <= pyro_count
-                    --        and G.P_CENTERS.m_teyvatro_cryo
-                    --        or G.P_CENTERS.m_teyvatro_hydro)
-                    --end
-                --end
+                    else
+                        card:set_ability(i <= pyro_count
+                            and G.P_CENTERS.m_teyvatro_cryo
+                            or G.P_CENTERS.m_teyvatro_hydro)
+                    end
+                end
             end
 
             return true
