@@ -37,6 +37,16 @@ return {
                 name = "Geo Card",
                 text = { "Inflicts Geo" }
             }
+        },
+        Other = {
+            shield = {
+                name = "Shielded",
+                text = {
+                    "{C:money}$#1#{} and consumes",
+                    "if this card is held in hand",
+                    "at end of round ($1 per stack)",
+                }
+            }
         }
     }
 }

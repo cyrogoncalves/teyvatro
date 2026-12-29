@@ -104,6 +104,16 @@ local function teyvatro_apply_crystallize(element)
     end
 end
 
+local orig_card_uiBox = Card.generate_UIBox_ability_table
+function Card.generate_UIBox_ability_table(self)
+    local ret = orig_card_uiBox(self)
+    local shield = self.ability.teyvatro_shield or 0
+    if shield > 0 then
+        generate_card_ui({set = 'Other', key = 'shield', vars = { shield*2 }}, ret)
+    end
+    return ret
+end
+
 local orig_draw_from_play_to_discard = G.FUNCS.draw_from_play_to_discard
 G.FUNCS.draw_from_play_to_discard = function(e)
     if not G.GAME.teyvatro_freeze then return orig_draw_from_play_to_discard(e) end
