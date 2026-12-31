@@ -3,6 +3,8 @@ SMODS.Atlas({ key = "teyvatro", path = "teyvatro.png", px = 71, py = 95 })
 SMODS.Atlas({ key = "teyvatro_enhancements", path = "teyvatro.png", px = 71, py = 95 })
 SMODS.Atlas({ key = "teyvatro_elements", path = "teyvatro_elements.png", px = 32, py = 32 })
 
+assert(SMODS.load_file("jokers.lua"))()
+
 local elements = {
     { stack = "p", key = "pyro", colour = G.C.RED },
     { stack = "h", key = "hydro", colour = G.C.BLUE },
@@ -252,6 +254,9 @@ SMODS.Back({
                     end
                 end
             end
+
+            SMODS.add_card { set = 'Joker', key = 'j_teyvatro_amber' }
+            SMODS.add_card { set = 'Joker', key = 'j_teyvatro_fischl' }
 
             return true
         end }))
