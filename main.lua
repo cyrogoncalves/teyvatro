@@ -2,17 +2,18 @@
 SMODS.Atlas({ key = "teyvatro", path = "teyvatro.png", px = 71, py = 95 })
 SMODS.Atlas({ key = "teyvatro_enhancements", path = "teyvatro.png", px = 71, py = 95 })
 SMODS.Atlas({ key = "teyvatro_elements", path = "teyvatro_elements.png", px = 32, py = 32 })
+SMODS.Atlas({ key = "teyvatro_consumables", path = "teyvatro_consumables.png", px = 71, py = 95 })
 
 assert(SMODS.load_file("jokers.lua"))()
 
 local elements = {
-    { stack = "p", key = "pyro", colour = G.C.RED },
-    { stack = "h", key = "hydro", colour = G.C.BLUE },
-    { stack = "a", key = "anemo", colour = G.C.PALE_GREEN },
-    { stack = "e", key = "electro", colour = G.C.PURPLE },
-    { stack = "d", key = "dendro", colour = G.C.GREEN },
-    { stack = "c", key = "cryo", colour = G.C.UI.TEXT_LIGHT },
-    { stack = "g", key = "geo", colour = G.C.GOLD }
+    { stack = "p", key = "pyro", colour = G.C.RED, tarot = "passion" },
+    { stack = "h", key = "hydro", colour = G.C.BLUE, tarot = "promise" },
+    { stack = "a", key = "anemo", colour = G.C.PALE_GREEN, tarot = "freedom" },
+    { stack = "e", key = "electro", colour = G.C.PURPLE, tarot = "eternity" },
+    { stack = "d", key = "dendro", colour = G.C.GREEN, tarot = "wisdom" },
+    { stack = "c", key = "cryo", colour = G.C.UI.TEXT_LIGHT, tarot = "insight" },
+    { stack = "g", key = "geo", colour = G.C.GOLD, tarot = "order" }
 }
 
 function teyvatro_refresh_ui(updates, text, element)
@@ -114,8 +115,7 @@ local function teyvatro_apply(card, context, element)
         if SMODS.pseudorandom_probability(card, "teyvatro_overload", 1, 2) then
             G.E_MANAGER:add_event(Event({ func = function()
                 card:set_ability(G.P_CENTERS.c_base)
-                return true
-            end }))
+            return true end }))
         end
         teyvatro_refresh({ p = 0, e = 0 }, "Overload", element)
         return { xmult = 3, card = card }
@@ -190,6 +190,17 @@ for i, el in ipairs(elements) do
             end
         end
     })
+    SMODS.Consumable {
+        key = el.tarot,
+        set = "Tarot",
+        atlas = "teyvatro_consumables",
+        pos = { x = i-1, y = 0 },
+        config = { max_highlighted = 2, mod_conv = "m_teyvatro_" .. el.key },
+        loc_vars = function(_self, info_queue, card)
+            info_queue[#info_queue + 1] = G.P_CENTERS[card.ability.mod_conv]
+            return { vars = { card.ability.max_highlighted, localize { type = 'name_text', set = 'Enhanced', key = card.ability.mod_conv } } }
+        end,
+    }
 end
 
 local function teyvatro_reset()
@@ -213,7 +224,6 @@ SMODS.current_mod.calculate = function(_self, context)
         local count = card.ability.teyvatro_shield or 0
         if count > 0 then
             ease_dollars(2 * count)
-            play_sound('gold_seal')
             card:juice_up(0.3, 0.5)
             card.ability.teyvatro_shield = 0
             return { message = "Moneh!", colour = G.C.GOLD }
@@ -257,6 +267,13 @@ SMODS.Back({
 
             SMODS.add_card { set = 'Joker', key = 'j_teyvatro_amber' }
             SMODS.add_card { set = 'Joker', key = 'j_teyvatro_fischl' }
+            SMODS.add_card { set = 'Joker', key = 'j_teyvatro_kaeya' }
+
+            for _, k in ipairs({
+                "j_marble","j_steel_joker","j_stone","j_ticket","j_glass","j_midas_mask",
+                "c_magician","c_hierophant","c_empress","c_justice","c_devil","c_chariot","c_tower",
+                "m_lucky","m_bonus","m_mult","m_glass","m_gold","m_steel","m_stone"
+            }) do G.GAME.banned_keys[k] = true end
 
             return true
         end }))

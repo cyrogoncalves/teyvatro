@@ -23,7 +23,7 @@ return {
                 text = {
                     "{C:mult}+#1#{} Mult.",
                     "{C:money}+$#2#{} if hand is played",
-                    "with {C:money}$#3#{} or less",
+                    "with less than {C:money}$#3#{}",
                     "All {C:attention}listed{} {C:green,E:1,S:1.1}probabilities{}",
                     "are always {C:attention}0{}",
                     "{C:inactive}(ex: {C:green}1 in 6{C:inactive} -> {C:green}0 in 6{C:inactive})",
@@ -74,6 +74,64 @@ return {
                 name = "Geo Card",
                 text = { "Inflicts Geo" }
             }
+        },
+        Tarot = {
+            c_teyvatro_passion = {
+                name = "Passion",
+                text = {
+                    "Enhances {C:attention}#1#",
+                    "selected cards to",
+                    "{C:attention}#2#s",
+                }
+            },
+            c_teyvatro_promise = {
+                name = "Promise",
+                text = {
+                    "Enhances {C:attention}#1#",
+                    "selected cards to",
+                    "{C:attention}#2#s",
+                }
+            },
+            c_teyvatro_freedom = {
+                name = "Freedom",
+                text = {
+                    "Enhances {C:attention}#1#",
+                    "selected cards to",
+                    "{C:attention}#2#s",
+                }
+            },
+            c_teyvatro_eternity = {
+                name = "Eternity",
+                text = {
+                    "Enhances {C:attention}#1#",
+                    "selected cards to",
+                    "{C:attention}#2#s",
+                }
+            },
+            c_teyvatro_wisdom = {
+                name = "Wisdom",
+                text = {
+                    "Enhances {C:attention}#1#",
+                    "selected cards to",
+                    "{C:attention}#2#s",
+                }
+            },
+            c_teyvatro_insight = {
+                name = "Insight",
+                text = {
+                    "Enhances {C:attention}#1#",
+                    "selected cards to",
+                    "{C:attention}#2#s",
+                }
+            },
+            c_teyvatro_order = {
+                name = "Order",
+                text = {
+                    "Enhances {C:attention}#1#",
+                    "selected cards to",
+                    "{C:attention}#2#s",
+                }
+            },
         },
         Other = {
             shield = {
