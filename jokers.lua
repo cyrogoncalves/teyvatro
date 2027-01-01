@@ -1,18 +1,16 @@
 ---@diagnostic disable: inject-field, missing-fields, param-type-mismatch
 SMODS.Atlas({ key = "teyvatro_jokers", path = "teyvatro_jokers.png", px = 71, py = 95 })
 
-function teyvatro_imbue(element, context)
-    if context.before then
-        for i, c in pairs(context.scoring_hand) do
-            if c.ability.set ~= "Enhanced" then
-                context.scoring_hand[i]:set_ability("m_teyvatro_"..element)
-                G.E_MANAGER:add_event(Event({ func = function()
-                    play_sound('tarot1')
-                    c:juice_up(0.3, 0.5)
-                    return true
-                end }))
-                break
-            end
+function teyvatro_imbue(element, cards, card)
+    for i, c in pairs(cards) do
+        if c.ability.set ~= "Enhanced" then
+            cards[i]:set_ability("m_teyvatro_"..element, nil, true)
+            --G.E_MANAGER:add_event(Event({ func = function()
+                play_sound('tarot1')
+                c:juice_up(0.3, 0.5)
+                card:juice_up(0.3, 0.5)
+			--return true end }))
+            break
         end
     end
 end
@@ -80,22 +78,10 @@ SMODS.Joker {
     end,
     calculate = function(_self, card, context)
         if context.before and context.scoring_name == "Pair" then
-            for i, c in pairs(context.scoring_hand) do
-                if c.ability.set ~= "Enhanced" then
-                    context.scoring_hand[i]:set_ability("m_teyvatro_electro")
-                    --G.E_MANAGER:add_event(Event({ func = function()
-                        card:juice_up(0.3, 0.5)
-                        c:juice_up(0.3, 0.5)
-                        play_sound('tarot1')
-                        --return true
-                    --end }))
-                    break
-                end
-            end
+            teyvatro_imbue("electro", context.scoring_hand, card)
             if context.cardarea == G.jokers then
                 card.ability.extra.count = card.ability.extra.count + 1
             end
-            --teyvatro_imbue("electro", context)
         elseif context.joker_main and context.scoring_name == "Pair" then
             return { mult = card.ability.extra.t_mult * card.ability.extra.count }
         elseif context.end_of_round then
@@ -118,11 +104,8 @@ SMODS.Joker {
         return { vars = { card.ability.extra.t_chips } }
     end,
     calculate = function(_self, card, context)
-        if context.cardarea == G.jokers and context.scoring_hand
-                and context.before and context.scoring_name == "High Card" then
-            G.E_MANAGER:add_event(Event({ func = function()
-                context.scoring_hand[1]:set_ability("m_teyvatro_cryo")
-            return true end }))
+        if context.before and context.scoring_name == "High Card" then
+            teyvatro_imbue("cryo", context.scoring_hand, card)
         elseif context.joker_main and context.scoring_name == "High Card" then
             return { chips = card.ability.extra.t_chips }
         end
